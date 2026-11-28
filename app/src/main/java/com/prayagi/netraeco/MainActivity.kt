@@ -373,8 +373,16 @@ private fun PlaySection() {
                 setVideoTrackEnabled(!AudioOnlyMode.disableVideoTrack(audioOnly, appForeground = false))
                 val u = currentUri
                 if (u != null) {
+                    // Position is saved BEFORE any policy action so pause/stop never loses it.
                     LastPlayed.save(context, u, title ?: "Selected file", player.currentPosition)
                     PlayerWidgetProvider.refresh(context)
+                }
+                // Explicit background-playback setting (owner command 28 Nov 2026, spec 3C):
+                // audio continues with the screen off/app backgrounded only while enabled.
+                when (BackgroundPlayback.actionOnBackground(BackgroundPlayback.isEnabled(context), BackgroundPlayback.policy(context))) {
+                    BackgroundPlayback.Action.PAUSE -> player.pause()
+                    BackgroundPlayback.Action.STOP -> player.stop()
+                    BackgroundPlayback.Action.NONE -> Unit
                 }
             }
         }
@@ -603,6 +611,32 @@ private fun PlaySection() {
                     maxLines = 2,
                 )
             }
+        }
+
+        // Explicit background-playback setting (owner command 28 Nov 2026, spec 3C).
+        var backgroundPlay by remember { mutableStateOf(BackgroundPlayback.isEnabled(context)) }
+        var backgroundPolicy by remember { mutableStateOf(BackgroundPlayback.policy(context)) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Background playback", modifier = Modifier.weight(1f), maxLines = 2)
+            Switch(checked = backgroundPlay, onCheckedChange = {
+                backgroundPlay = it
+                BackgroundPlayback.setEnabled(context, it)
+            })
+        }
+        if (!backgroundPlay) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { backgroundPolicy = BackgroundPlayback.Policy.PAUSE; BackgroundPlayback.setPolicy(context, BackgroundPlayback.Policy.PAUSE) }) {
+                    Text(if (backgroundPolicy == BackgroundPlayback.Policy.PAUSE) "Pause \u2713" else "Pause")
+                }
+                OutlinedButton(onClick = { backgroundPolicy = BackgroundPlayback.Policy.STOP; BackgroundPlayback.setPolicy(context, BackgroundPlayback.Policy.STOP) }) {
+                    Text(if (backgroundPolicy == BackgroundPlayback.Policy.STOP) "Stop \u2713" else "Stop")
+                }
+            }
+            Text(
+                if (backgroundPolicy == BackgroundPlayback.Policy.STOP) "When the screen turns off or you leave the app, playback stops."
+                else "When the screen turns off or you leave the app, playback pauses.",
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
     if (inPip && currentUri != null) {
