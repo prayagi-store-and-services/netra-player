@@ -1,3 +1,7 @@
+## v1.1.23 - media info panel and clock extraction
+
+Feature plus refactor, not a vulnerability fix, and none is claimed. The media info panel shows the display name, a container hint taken from the file extension (labelled as a hint, not sniffed), the resolver MIME, per-track type/codec/selection from Media3, and the last plain-words playback error. Local only: no file paths, no content, no telemetry, no network. The lifecycle clock and update entry activity moved from MainActivity to ui/PlayerClock.kt with unchanged behavior, package and class names. No new permission, dependency, endpoint or stored data. Automated build/test evidence only; not verified on a physical phone.
+
 ## v1.1.22 - skip spoken announcements while media plays
 
 Behaviour change, not a vulnerability fix, and no vulnerability fix is claimed. The Jay Mata Di greeting is now skipped whenever other media (video or audio) is playing. It no longer pauses, ducks or takes audio focus. The check runs before starting and again right before speaking; if it cannot decide, the announcement is skipped. Known limits: silent video, cast/remote playback and manufacturer-hidden players may not be detected;. No new permission, library, endpoint or data. Automated build/test evidence only; not verified on a physical phone.

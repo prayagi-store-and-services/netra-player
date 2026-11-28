@@ -1,3 +1,10 @@
+## 1.1.23 - Media info panel
+
+- New info panel on the player: see what was loaded - file name, container hint, tracks and codecs - and the last playback error in plain words. Runs fully on your device; no file paths, content or data leave the phone.
+- A compatibility guide (docs/compatibility-matrix.md) lists container and codec support with evidence labels.
+- Internal cleanup: clock code moved to its own file, no behavior change.
+- No new permission, dependency, endpoint or stored data.
+
 ## 1.1.22 - Announcements wait for media
 
 - The Jay Mata Di greeting is skipped while any media is playing, instead of interrupting it.
