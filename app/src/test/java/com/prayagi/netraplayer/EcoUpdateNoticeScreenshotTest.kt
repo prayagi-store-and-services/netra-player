@@ -14,8 +14,12 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers="w360dp-h800dp-xxhdpi",sdk=[34],application=Application::class)
+@OptIn(androidx.compose.ui.test.ExperimentalTestApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class EcoUpdateNoticeScreenshotTest {
- @get:Rule val rule=createAndroidComposeRule<ComponentActivity>()
+ // Queue composition on one scheduler rather than resuming it on the notifying worker thread.
+ @get:Rule val rule=createAndroidComposeRule<ComponentActivity>(
+  effectContext=kotlinx.coroutines.test.StandardTestDispatcher()
+ )
  @Test fun newerVersionShowsUpdateWithoutDownloadChoice(){
   rule.setContent{MaterialTheme{UpdateCheckCard(metadataLoader={AppUpdater.Newer(999,"9.9 (fixture)")})}}
   rule.waitUntil(10000){rule.onAllNodesWithText("Update").fetchSemanticsNodes().isNotEmpty()}
