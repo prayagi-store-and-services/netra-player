@@ -39,45 +39,13 @@ fun CrashReportCard(modifier: Modifier = Modifier) {
     Card(modifier = modifier.fillMaxWidth(), colors = playerCardColors()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Crash report", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-            Text("If the app crashed, you can send the last crash to the developer. It goes to the developer email prayagideepak@gmail.com through the FormSubmit service (formsubmit.co). You see the exact text before anything is sent. It holds no name, email, location or files.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Crash details stay on this device. Netra Player does not send crash reports or diagnostic data over the internet.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(enabled = !busy, onClick = {
                 val p = CrashReporter.manualPreview(context)
-                if (p == null) status = "Unavailable: no crash is saved on this device, so there is nothing to send." else { status = null; preview = p }
-            }) { Text("Send crash report") }
-            status?.let { Text(it, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface) }
+                status = p ?: "No crash report is saved on this device."
+            }) { Text("View local crash report") }
+            status?.let { Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface) }
         }
     }
-    preview?.let { text ->
-        AlertDialog(
-            onDismissRequest = { preview = null },
-            title = { Text("This will be sent") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    Text("Goes to: developer email prayagideepak@gmail.com through the FormSubmit service (formsubmit.co). Nothing is sent until you tap Send.", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text(text, fontSize = 12.sp)
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = !busy, onClick = {
-                    scope.launch {
-                        busy = true
-                        val ok = withContext(Dispatchers.IO) { CrashReporter.sendManual(context) }
-                        status = if (ok) "Sent. Thank you." else "Not confirmed: the sending service did not accept it. Use Share instead."
-                        busy = false
-                        preview = null
-                    }
-                }) { Text(if (busy) "Sending..." else "Send") }
-            },
-            dismissButton = {
-                Column {
-                    TextButton(onClick = {
-                        val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text).putExtra(Intent.EXTRA_SUBJECT, "Netra crash report")
-                        context.startActivity(Intent.createChooser(i, "Share crash report").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        preview = null
-                    }) { Text("Share instead") }
-                    TextButton(onClick = { preview = null }) { Text("Cancel") }
-                }
-            }
-        )
-    }
 }
+
