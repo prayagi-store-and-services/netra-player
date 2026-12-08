@@ -98,18 +98,14 @@ open class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (denyRegion()) return
-        UpdateAlert.start(this)
+        // Netra Player is an offline-only app: no update polling, analytics or remote crash reporting.
         CrashReporter.install(this)
-        setContent { NetraTheme { AppUpdatePrompt(); PlayerScreen() } }
+        setContent { NetraTheme { PlayerScreen() } }
     }
 
     override fun onResume() {
         super.onResume()
         if (regionDenied || denyRegion()) return
-        // Delete installer files left from a finished or cancelled update (not while a download runs).
-        Thread {
-            UsagePing.pingIfDue(applicationContext)
-        }.start()
     }
 
     private val pipModeState = mutableStateOf(false)
