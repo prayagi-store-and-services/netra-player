@@ -38,8 +38,14 @@ object BackgroundPlayback {
     }
 
     /** Single source of truth for what happens when the app leaves the foreground. */
-    fun actionOnBackground(enabled: Boolean, policy: Policy): Action = when {
-        enabled -> Action.NONE
+    fun actionOnBackground(
+        enabled: Boolean,
+        policy: Policy,
+        explicitAudioOnly: Boolean = false
+    ): Action = when {
+        // A deliberate per-video MP3/Audio-only choice is explicit permission to keep its sound
+        // playing with the display off, even when the general background setting is disabled.
+        enabled || explicitAudioOnly -> Action.NONE
         policy == Policy.STOP -> Action.STOP
         else -> Action.PAUSE
     }
