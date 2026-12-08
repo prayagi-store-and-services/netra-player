@@ -47,6 +47,7 @@ class PlaybackService : MediaSessionService() {
      */
     private fun enforceHeadphoneOnly(player: ExoPlayer) {
         if (!isCurrentItemAudioOnly(player)) {
+            player.volume = 1f
             runCatching { player.setPreferredAudioDevice(null) }
             return
         }
@@ -54,14 +55,18 @@ class PlaybackService : MediaSessionService() {
         val headset = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
             .firstOrNull { HeadphoneEffect.isHeadphoneDevice(it.type) }
         if (headset == null) {
+            // Mute before pausing so any platform fallback after disconnect is silent.
+            player.volume = 0f
             player.pause()
             runCatching { player.setPreferredAudioDevice(null) }
         } else {
             try {
                 player.setPreferredAudioDevice(headset)
+                player.volume = 1f
             } catch (e: Exception) {
-                Log.w("PlaybackService", "Could not route audio-only playback to headset; pausing", e)
+                player.volume = 0f
                 player.pause()
+                Log.w("PlaybackService", "Could not route audio-only playback to headset; pausing", e)
             }
         }
     }
