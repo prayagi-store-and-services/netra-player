@@ -275,7 +275,7 @@ private fun PlaySection() {
     var watchedVideoSeconds by remember { mutableStateOf(0) }
     var restSeconds by remember { mutableStateOf(0) }
     var resumeAfterRest by remember { mutableStateOf(false) }
-    LaunchedEffect(player, healthEnabled, hasVideo, audioOnly, inPip) {
+    LaunchedEffect(player, healthEnabled, hasVideo, audioOnly) {
         while (true) {
             delay(1_000L)
             if (restSeconds > 0) {
@@ -287,7 +287,7 @@ private fun PlaySection() {
                     hasVideo = hasVideo,
                     audioOnly = audioOnly,
                     isForeground = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED),
-                    isPictureInPicture = inPip
+                    isPictureInPicture = (context as? MainActivity)?.inPipMode?.value == true
                 )) {
                 watchedVideoSeconds = HealthMode.nextViewingSeconds(watchedVideoSeconds)
                 if (watchedVideoSeconds >= HealthMode.VIEWING_INTERVAL_SECONDS) {
