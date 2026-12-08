@@ -25,7 +25,7 @@ The requested "MP3 Mode" should be implemented as **audio-only playback of the c
 - Foreground service type is `mediaPlayback`; MediaSession supplies Android media controls.
 - Local files are selected through Android's Storage Access Framework; no broad storage permission is declared.
 - Minimum Android API 26, target API 36, compile API 36.1.
-- Manifest permissions: INTERNET, ACCESS_NETWORK_STATE, MODIFY_AUDIO_SETTINGS, POST_NOTIFICATIONS, FOREGROUND_SERVICE and FOREGROUND_SERVICE_MEDIA_PLAYBACK.
+- Current branch manifest permissions: MODIFY_AUDIO_SETTINGS, POST_NOTIFICATIONS, FOREGROUND_SERVICE and FOREGROUND_SERVICE_MEDIA_PLAYBACK. INTERNET and ACCESS_NETWORK_STATE have been removed on this branch; verify the merged manifest in CI before release.
 - Current published release reported by GitHub Releases: v1.1.24, versionCode 40.
 
 ## Feature comparison: MX Player, VLC and Netra Player
@@ -158,4 +158,13 @@ Evidence: American Academy of Ophthalmology 20-20-20 advice; WHO vision/eye-scre
 - https://iris.who.int/bitstream/handle/10665/375590/9789240082458-eng.pdf
 - https://www.healthychildren.org/English/health-issues/conditions/eyes/Pages/What-Too-Much-Screen-Time-Does-to-Your-Childs-Eyes.aspx
 
-**Health Mode UI/timer is specified here but is not yet implemented in source.** It must not be advertised as active until its timer, pause/resume logic, user setting and device tests are merged.
+**Health Mode implementation now exists on this branch:** a local ON/OFF preference (default ON), a foreground-video-only 20-minute counter, a 20-second black rest overlay, a distant-focus/blink prompt, and a manual Take break now control. Automatic resume occurs only when playback was active at break start; the user can choose Keep playback paused. Unit policy tests have been added but have not yet run in CI. Device/lifecycle/accessibility verification remains outstanding.
+
+
+## Implementation update — 8 December 2026 (branch head after 3c191bb)
+
+- Added a service-level audio-output guard for per-item MP3/audio-only mode. It selects a connected wired/Bluetooth/USB/BLE headset as Media3's preferred output device and pauses when none is present or the preferred route cannot be applied. Device add/remove callbacks re-evaluate the route; play requests are guarded as well.
+- The MP3 Mode control now identifies itself as headphone-only and shows a connection prompt when no headset is detected. Reconnecting does not auto-resume; the user must press Play.
+- Added Health Mode UI and timer as described above, plus pure policy tests.
+- Important qualification: Android's device-change callback is not a hard real-time hardware mute. A brief routing transition may occur on some OEM/device combinations. No claim of zero speaker leakage is permitted until physical wired and Bluetooth tests verify it.
+- Current validation status: no GitHub Actions run was returned for the latest branch head; no build, unit-test, emulator, or physical-device result is claimed.
