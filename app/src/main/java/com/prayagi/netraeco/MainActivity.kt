@@ -576,7 +576,11 @@ private fun PlaySection() {
                         currentUri?.let { AudioOnlyMode.setAudioOnly(context, it, next) }
                         setVideoTrackEnabled(!AudioOnlyMode.disableVideoTrack(next,
                             appForeground = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)))
-                    }) { Text(if (audioOnly) "Play Video" else "MP3 Mode (Audio only)", color = Color.White) }
+                        error = if (next && !HeadphoneEffect.state.value.headphonesConnected) {
+                            "MP3 Mode is paused for safety. Connect wired or Bluetooth headphones, then press Play."
+                        } else null
+                        if (next && !HeadphoneEffect.state.value.headphonesConnected) player.pause()
+                    }) { Text(if (audioOnly) "Play Video" else "MP3 Mode (Headphones only)", color = Color.White) }
                     OutlinedButton(colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = Color.Black.copy(alpha = 0.8f)), onClick = { choosingTracks = true }) { Text("Tracks", color = Color.White) }
                 }
             }
