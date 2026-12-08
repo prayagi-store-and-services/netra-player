@@ -37,6 +37,21 @@ class BackgroundPlaybackTest {
             BackgroundPlayback.actionOnBackground(false, BackgroundPlayback.Policy.STOP))
     }
 
+
+    @Test fun explicitMp3ModeOverridesGeneralBackgroundPauseOrStopPolicy() {
+        assertEquals(BackgroundPlayback.Action.NONE,
+            BackgroundPlayback.actionOnBackground(false, BackgroundPlayback.Policy.PAUSE, explicitAudioOnly = true))
+        assertEquals(BackgroundPlayback.Action.NONE,
+            BackgroundPlayback.actionOnBackground(false, BackgroundPlayback.Policy.STOP, explicitAudioOnly = true))
+    }
+
+    @Test fun ordinaryVideoStillFollowsDisabledBackgroundPolicy() {
+        assertEquals(BackgroundPlayback.Action.PAUSE,
+            BackgroundPlayback.actionOnBackground(false, BackgroundPlayback.Policy.PAUSE, explicitAudioOnly = false))
+        assertEquals(BackgroundPlayback.Action.STOP,
+            BackgroundPlayback.actionOnBackground(false, BackgroundPlayback.Policy.STOP, explicitAudioOnly = false))
+    }
+
     @Test fun choiceSurvivesReload() {
         val context = freshContext()
         BackgroundPlayback.setEnabled(context, false)

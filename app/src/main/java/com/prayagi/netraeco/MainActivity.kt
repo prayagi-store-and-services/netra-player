@@ -98,18 +98,14 @@ open class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (denyRegion()) return
-        UpdateAlert.start(this)
+        // Netra Player is an offline-only app: no update polling, analytics or remote crash reporting.
         CrashReporter.install(this)
-        setContent { NetraTheme { AppUpdatePrompt(); PlayerScreen() } }
+        setContent { NetraTheme { PlayerScreen() } }
     }
 
     override fun onResume() {
         super.onResume()
         if (regionDenied || denyRegion()) return
-        // Delete installer files left from a finished or cancelled update (not while a download runs).
-        Thread {
-            UsagePing.pingIfDue(applicationContext)
-        }.start()
     }
 
     private val pipModeState = mutableStateOf(false)
@@ -131,12 +127,22 @@ fun NetraTheme(content: @Composable () -> Unit) {
     var festive by remember { mutableStateOf(clock().toLocalDate() == GreetingPolicy.day) }
     LaunchedEffect(clock) { while (true) { festive = clock().toLocalDate() == GreetingPolicy.day; delay(1000) } }
     val dark = isSystemInDarkTheme()
-    val colors = if (redesign) darkColorScheme(
-        primary = if (festive) Color(0xFFFBBF24) else Color(0xFF29DDE0), onPrimary = Color(0xFF002A34),
-        background = Color(0xFF04101E), onBackground = Color(0xFFE8F6FA),
-        surface = Color(0xFF0A2033), onSurface = Color(0xFFE8F6FA),
-        surfaceVariant = Color(0xFF0E2D43), onSurfaceVariant = Color(0xFFB5CCD8),
-        outline = Color(0xFF284B61)
+    val colors = if (redesign && dark) darkColorScheme(
+        primary = if (festive) Color(0xFFFBBF24) else Color(0xFF55C6D3),
+        onPrimary = Color(0xFF06242A),
+        secondary = Color(0xFF78AEE8), onSecondary = Color(0xFF09213A),
+        background = Color(0xFF0B1422), onBackground = Color(0xFFE8EFF6),
+        surface = Color(0xFF111F31), onSurface = Color(0xFFE8EFF6),
+        surfaceVariant = Color(0xFF1B2D42), onSurfaceVariant = Color(0xFFB4C4D3),
+        outline = Color(0xFF40566D)
+    ) else if (redesign) lightColorScheme(
+        primary = if (festive) Color(0xFF8A4B08) else Color(0xFF087F91),
+        onPrimary = Color.White,
+        secondary = Color(0xFF236BA5), onSecondary = Color.White,
+        background = Color(0xFFF3F6FA), onBackground = Color(0xFF172638),
+        surface = Color(0xFFFFFFFF), onSurface = Color(0xFF172638),
+        surfaceVariant = Color(0xFFEDF2F7), onSurfaceVariant = Color(0xFF536679),
+        outline = Color(0xFFB8C7D6)
     ) else if (dark) darkColorScheme(
         primary = Color(0xFF4DB6AC), onPrimary = Color(0xFF00201C),
         background = Color(0xFF101414), surface = Color(0xFF182020), onSurface = Color(0xFFE0E6E4),
@@ -265,6 +271,57 @@ private fun PlaySection() {
     var hasVideo by remember { mutableStateOf(player.currentTracks.isTypeSelected(androidx.media3.common.C.TRACK_TYPE_VIDEO)) }
     var videoAvailable by remember { mutableStateOf(AudioOnlyMode.hasVideoTrack(player.currentTracks)) }
     var audioOnly by remember { mutableStateOf(player.currentMediaItem?.mediaId?.takeIf { it.isNotEmpty() }?.let { AudioOnlyMode.isAudioOnly(context, it) } ?: false) }
+    var healthEnabled by remember { mutableStateOf(HealthMode.isEnabled(context)) }
+    var watchedVideoSeconds by remember { mutableStateOf(0) }
+    var restSeconds by remember { mutableStateOf(0) }
+    var resumeAfterRest by remember { mutableStateOf(false) }
+    LaunchedEffect(player, healthEnabled, hasVideo, audioOnly) {
+        while (true) {
+            delay(1_000L)
+            if (restSeconds > 0) {
+                val next = restSeconds - 1
+                restSeconds = next
+                if (next == 0 && resumeAfterRest) player.play()
+            } else if (healthEnabled && HealthMode.shouldCount(
+                    isPlaying = player.isPlaying,
+                    hasVideo = hasVideo,
+                    audioOnly = audioOnly,
+                    isForeground = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED),
+                    isPictureInPicture = (context as? MainActivity)?.inPipMode?.value == true
+                )) {
+                watchedVideoSeconds = HealthMode.nextViewingSeconds(watchedVideoSeconds)
+                if (watchedVideoSeconds >= HealthMode.VIEWING_INTERVAL_SECONDS) {
+                    resumeAfterRest = player.isPlaying
+                    player.pause()
+                    watchedVideoSeconds = 0
+                    restSeconds = HealthMode.REST_INTERVAL_SECONDS
+                }
+            }
+        }
+    }
+    fun beginEyeRest() {
+        resumeAfterRest = player.isPlaying
+        player.pause()
+        watchedVideoSeconds = 0
+        restSeconds = HealthMode.REST_INTERVAL_SECONDS
+    }
+    if (restSeconds > 0) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { resumeAfterRest = false; restSeconds = 0 },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Text("20-second eye rest", color = Color.White, style = MaterialTheme.typography.headlineSmall)
+                    Text("Look at something about 6 metres (20 feet) away and blink normally.", color = Color.White, modifier = Modifier.padding(horizontal = 28.dp))
+                    Text("${restSeconds}s", color = Color.White, style = MaterialTheme.typography.displayLarge)
+                    OutlinedButton(onClick = { resumeAfterRest = false; restSeconds = 0 }) {
+                        Text("Keep playback paused", color = Color.White)
+                    }
+                }
+            }
+        }
+    }
     fun setVideoTrackEnabled(enabled: Boolean) {
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO, !enabled).build()
@@ -379,7 +436,11 @@ private fun PlaySection() {
                 }
                 // Explicit background-playback setting (owner command 28 Nov 2026, spec 3C):
                 // audio continues with the screen off/app backgrounded only while enabled.
-                when (BackgroundPlayback.actionOnBackground(BackgroundPlayback.isEnabled(context), BackgroundPlayback.policy(context))) {
+                when (BackgroundPlayback.actionOnBackground(
+                    BackgroundPlayback.isEnabled(context),
+                    BackgroundPlayback.policy(context),
+                    explicitAudioOnly = audioOnly
+                )) {
                     BackgroundPlayback.Action.PAUSE -> player.pause()
                     BackgroundPlayback.Action.STOP -> player.stop()
                     BackgroundPlayback.Action.NONE -> Unit
@@ -566,7 +627,11 @@ private fun PlaySection() {
                         currentUri?.let { AudioOnlyMode.setAudioOnly(context, it, next) }
                         setVideoTrackEnabled(!AudioOnlyMode.disableVideoTrack(next,
                             appForeground = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)))
-                    }) { Text(if (audioOnly) "Play Video" else "Listen as Audio", color = Color.White) }
+                        error = if (next && !HeadphoneEffect.state.value.headphonesConnected) {
+                            "MP3 Mode is paused for safety. Connect wired or Bluetooth headphones, then press Play."
+                        } else null
+                        if (next && !HeadphoneEffect.state.value.headphonesConnected) player.pause()
+                    }) { Text(if (audioOnly) "Play Video" else "MP3 Mode (Headphones only)", color = Color.White) }
                     OutlinedButton(colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = Color.Black.copy(alpha = 0.8f)), onClick = { choosingTracks = true }) { Text("Tracks", color = Color.White) }
                 }
             }
@@ -611,6 +676,23 @@ private fun PlaySection() {
                     maxLines = 2,
                 )
             }
+        }
+
+        // Local-only 20/20/20 reminder. Counts only foreground video playback.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f)) {
+                Text("Health Mode", fontWeight = FontWeight.SemiBold)
+                Text("Rest reminder after 20 minutes of foreground video.", style = MaterialTheme.typography.bodySmall)
+            }
+            Switch(checked = healthEnabled, onCheckedChange = {
+                healthEnabled = it
+                HealthMode.setEnabled(context, it)
+                if (!it) { watchedVideoSeconds = 0; restSeconds = 0; resumeAfterRest = false }
+            })
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            OutlinedButton(enabled = healthEnabled && hasVideo && !audioOnly && restSeconds == 0,
+                onClick = { beginEyeRest() }) { Text("Take break now") }
         }
 
         // Explicit background-playback setting (owner command 28 Nov 2026, spec 3C).
