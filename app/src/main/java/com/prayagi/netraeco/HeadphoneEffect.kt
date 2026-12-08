@@ -33,7 +33,10 @@ object HeadphoneEffect {
     private var audioManager: AudioManager? = null
     private var deviceCallback: AudioDeviceCallback? = null
     private var wantedOn: Boolean = false
+    private var appContext: Context? = null
     private var attachedSessionId: Int = 0
+    private const val PREFS = "netra_headphone_effects"
+    private const val KEY_ENABLED = "virtualizer_enabled"
 
     /** Which output device types count as headphones for this feature. */
     fun isHeadphoneDevice(type: Int): Boolean = when (type) {
@@ -53,7 +56,10 @@ object HeadphoneEffect {
     @Synchronized
     fun attach(context: Context, audioSessionId: Int) {
         if (audioSessionId == 0) return
-        val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val app = context.applicationContext
+        appContext = app
+        wantedOn = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, false)
+        val am = app.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         audioManager = am
         if (shouldRecreate(virtualizer != null, attachedSessionId, audioSessionId)) {
             // A new audio session owns a new effect; never leave the effect on a dead session.
@@ -101,6 +107,8 @@ object HeadphoneEffect {
     @Synchronized
     fun setEnabled(on: Boolean) {
         wantedOn = on
+        appContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()
+            ?.putBoolean(KEY_ENABLED, on)?.apply()
         audioManager?.let { refresh(it) }
     }
 
@@ -114,6 +122,7 @@ object HeadphoneEffect {
         virtualizer = null
         attachedSessionId = 0
         audioManager = null
+        appContext = null
         wantedOn = false
         _state.value = State()
     }
