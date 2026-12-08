@@ -126,3 +126,36 @@ Official comparison references:
 - Do not copy VLC or MX Player code, assets, names, icons or proprietary UI.
 - No broad storage permission, microphone, contacts, location, or unrelated permission should be added for these playback features.
 - No merge, production release or APK publication is performed by this audit branch.
+
+
+## Additional owner requirements — offline, ad-free and eye-rest behavior (8 December 2026)
+
+### Offline / ad-free implementation changes on this branch
+
+- Removed `INTERNET` and `ACCESS_NETWORK_STATE` from the Android manifest. The app no longer declares Android network access.
+- Removed the HTTPS App Link and update-route activity entry from the manifest.
+- Removed startup update polling and the active-user usage ping call from MainActivity.
+- Removed the in-app automatic update prompt from app startup. Updates must be obtained separately by the user through the Netra Ecosystem distribution workflow; the Player app itself does not poll or download.
+- Changed the crash-report card to local-only viewing. It no longer offers a network send action.
+- Current Gradle dependencies contain no identified advertising SDK. No ad display or ad mediation code was identified in the reviewed app dependency list.
+- Network-related legacy classes and test fixtures remain in the repository but are no longer invoked by app startup. With no INTERNET permission, their network requests cannot be opened by the app. They should be removed in a separate cleanup after dependent tests are migrated.
+- The app may still display Android's system media notification and use Android's local media/file-picker APIs. Those are not ads and do not require internet access.
+
+### Health Mode recommendation
+
+Adopt the widely used **20-20-20** eye-rest reminder as the default baseline: after 20 minutes of continuous foreground video viewing, pause video and audio for a 20-second break. During the break, show a full-screen dark/black rest overlay with a simple countdown and a short instruction to look at a distant object (about 6 metres / 20 feet) and blink normally. Do not play audio during the break. After 20 seconds, resume the same video position only if playback was active before the break. If the user had paused manually, do not auto-resume.
+
+Important details:
+- Count only visible foreground video playback, not audio-only listening, background audio, paused video, or time while another app is foreground.
+- Reset the 20-minute counter after the break. Do not count the 20-second rest interval.
+- Provide a Health Mode ON/OFF setting, default ON, and an accessible "Take break now" option.
+- Do not claim this prevents eye disease or guarantees protection. It is a habit reminder to reduce continuous near-focus time.
+- A 20-second black overlay is not the same as physically powering off the display. Android apps cannot reliably force the phone's display power state off as an ordinary media feature; use an in-app black overlay and pause the player.
+- Consider a longer walk/stand/stretch break periodically; pediatric guidance also recommends regular breaks, posture changes and outdoor activity.
+
+Evidence: American Academy of Ophthalmology 20-20-20 advice; WHO vision/eye-screening guidance; American Academy of Pediatrics screen-break guidance:
+- https://www.aao.org/eye-health/diseases/what-is-eye-strain
+- https://iris.who.int/bitstream/handle/10665/375590/9789240082458-eng.pdf
+- https://www.healthychildren.org/English/health-issues/conditions/eyes/Pages/What-Too-Much-Screen-Time-Does-to-Your-Childs-Eyes.aspx
+
+**Health Mode UI/timer is specified here but is not yet implemented in source.** It must not be advertised as active until its timer, pause/resume logic, user setting and device tests are merged.
