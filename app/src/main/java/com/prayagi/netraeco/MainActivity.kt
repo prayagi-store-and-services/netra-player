@@ -131,12 +131,22 @@ fun NetraTheme(content: @Composable () -> Unit) {
     var festive by remember { mutableStateOf(clock().toLocalDate() == GreetingPolicy.day) }
     LaunchedEffect(clock) { while (true) { festive = clock().toLocalDate() == GreetingPolicy.day; delay(1000) } }
     val dark = isSystemInDarkTheme()
-    val colors = if (redesign) darkColorScheme(
-        primary = if (festive) Color(0xFFFBBF24) else Color(0xFF29DDE0), onPrimary = Color(0xFF002A34),
-        background = Color(0xFF04101E), onBackground = Color(0xFFE8F6FA),
-        surface = Color(0xFF0A2033), onSurface = Color(0xFFE8F6FA),
-        surfaceVariant = Color(0xFF0E2D43), onSurfaceVariant = Color(0xFFB5CCD8),
-        outline = Color(0xFF284B61)
+    val colors = if (redesign && dark) darkColorScheme(
+        primary = if (festive) Color(0xFFFBBF24) else Color(0xFF55C6D3),
+        onPrimary = Color(0xFF06242A),
+        secondary = Color(0xFF78AEE8), onSecondary = Color(0xFF09213A),
+        background = Color(0xFF0B1422), onBackground = Color(0xFFE8EFF6),
+        surface = Color(0xFF111F31), onSurface = Color(0xFFE8EFF6),
+        surfaceVariant = Color(0xFF1B2D42), onSurfaceVariant = Color(0xFFB4C4D3),
+        outline = Color(0xFF40566D)
+    ) else if (redesign) lightColorScheme(
+        primary = if (festive) Color(0xFF8A4B08) else Color(0xFF087F91),
+        onPrimary = Color.White,
+        secondary = Color(0xFF236BA5), onSecondary = Color.White,
+        background = Color(0xFFF3F6FA), onBackground = Color(0xFF172638),
+        surface = Color(0xFFFFFFFF), onSurface = Color(0xFF172638),
+        surfaceVariant = Color(0xFFEDF2F7), onSurfaceVariant = Color(0xFF536679),
+        outline = Color(0xFFB8C7D6)
     ) else if (dark) darkColorScheme(
         primary = Color(0xFF4DB6AC), onPrimary = Color(0xFF00201C),
         background = Color(0xFF101414), surface = Color(0xFF182020), onSurface = Color(0xFFE0E6E4),
@@ -379,7 +389,11 @@ private fun PlaySection() {
                 }
                 // Explicit background-playback setting (owner command 28 Nov 2026, spec 3C):
                 // audio continues with the screen off/app backgrounded only while enabled.
-                when (BackgroundPlayback.actionOnBackground(BackgroundPlayback.isEnabled(context), BackgroundPlayback.policy(context))) {
+                when (BackgroundPlayback.actionOnBackground(
+                    BackgroundPlayback.isEnabled(context),
+                    BackgroundPlayback.policy(context),
+                    explicitAudioOnly = audioOnly
+                )) {
                     BackgroundPlayback.Action.PAUSE -> player.pause()
                     BackgroundPlayback.Action.STOP -> player.stop()
                     BackgroundPlayback.Action.NONE -> Unit
@@ -566,7 +580,7 @@ private fun PlaySection() {
                         currentUri?.let { AudioOnlyMode.setAudioOnly(context, it, next) }
                         setVideoTrackEnabled(!AudioOnlyMode.disableVideoTrack(next,
                             appForeground = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)))
-                    }) { Text(if (audioOnly) "Play Video" else "Listen as Audio", color = Color.White) }
+                    }) { Text(if (audioOnly) "Play Video" else "MP3 Mode (Audio only)", color = Color.White) }
                     OutlinedButton(colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = Color.Black.copy(alpha = 0.8f)), onClick = { choosingTracks = true }) { Text("Tracks", color = Color.White) }
                 }
             }
