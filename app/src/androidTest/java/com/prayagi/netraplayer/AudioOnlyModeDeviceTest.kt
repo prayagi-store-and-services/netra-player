@@ -81,16 +81,24 @@ class AudioOnlyModeDeviceTest {
                 val until = System.currentTimeMillis() + 10000
                 var toggle: AccessibilityNodeInfo? = null
                 while (toggle == null && System.currentTimeMillis() < until) {
-                    toggle = findLabel(ins.uiAutomation.rootInActiveWindow, "Listen as Audio")
+                    toggle = findLabel(ins.uiAutomation.rootInActiveWindow, "MP3 Mode (Headphones only)")
                     if (toggle == null) Thread.sleep(50)
                 }
-                assertTrue("Listen as Audio button visible", toggle != null)
+                assertTrue("MP3 Mode (Headphones only) button visible", toggle != null)
                 while (toggle != null && !toggle!!.isClickable) toggle = toggle!!.parent
                 assertTrue("Audio-only button clicked", toggle?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true)
-                awaitState("Toggle disables video without stopping audio") {
-                    controller!!.isPlaying && C.TRACK_TYPE_VIDEO in controller!!.trackSelectionParameters.disabledTrackTypes &&
+                // The CI emulator has no headphones: enabling MP3 Mode saves the per-item
+                // choice and disables video, then pauses with the headphone safety message.
+                awaitState("Toggle saves audio-only, disables video and pauses without headphones") {
+                    !controller!!.isPlaying && C.TRACK_TYPE_VIDEO in controller!!.trackSelectionParameters.disabledTrackTypes &&
                         AudioOnlyMode.isAudioOnly(context, uri)
                 }
+                assertTrue("Headphone safety message shown", run {
+                    val deadline = System.currentTimeMillis() + 5000
+                    val msg = "MP3 Mode is paused for safety. Connect wired or Bluetooth headphones, then press Play."
+                    while (findLabel(ins.uiAutomation.rootInActiveWindow, msg) == null && System.currentTimeMillis() < deadline) Thread.sleep(50)
+                    findLabel(ins.uiAutomation.rootInActiveWindow, msg) != null
+                })
                 assertTrue("Play Video remains available", run {
                     val deadline = System.currentTimeMillis() + 5000
                     while (findLabel(ins.uiAutomation.rootInActiveWindow, "Play Video") == null && System.currentTimeMillis() < deadline) Thread.sleep(50)
@@ -101,7 +109,8 @@ class AudioOnlyModeDeviceTest {
                     "screencap -p /data/local/tmp/player-audio-only.png")).use { it.readBytes() }
                 scenario.recreate()
                 awaitState("Audio-only survives activity recreation") {
-                    controller!!.isPlaying && C.TRACK_TYPE_VIDEO in controller!!.trackSelectionParameters.disabledTrackTypes
+                    AudioOnlyMode.isAudioOnly(context, uri) &&
+                        C.TRACK_TYPE_VIDEO in controller!!.trackSelectionParameters.disabledTrackTypes
                 }
                 scenario.moveToState(Lifecycle.State.CREATED)
                 ins.runOnMainSync { controller!!.seekToNextMediaItem() }
