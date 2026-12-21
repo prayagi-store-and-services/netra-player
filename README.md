@@ -2,9 +2,9 @@
 
 Android local video and MP3 player by Prayagi Team, part of [Netra Ecosystem](https://prayagi-store-and-services.github.io/netra-eco/).
 
-## Public release: v1.1.22
+## Public release: v1.1.24
 
-The last published release before this candidate is [v1.1.22](https://github.com/prayagi-store-and-services/netra-player/releases/tag/v1.1.22). This description was last verified in detail against [v1.1.16.8](https://github.com/prayagi-store-and-services/netra-player/releases/tag/v1.1.16.8) (versionCode 30); line-by-line re-verification against v1.1.18 is pending.
+The latest published release is [v1.1.24](https://github.com/prayagi-store-and-services/netra-player/releases/tag/v1.1.24). This description was last verified in detail against [v1.1.16.8](https://github.com/prayagi-store-and-services/netra-player/releases/tag/v1.1.16.8) (versionCode 30); line-by-line re-verification against later releases is pending.
 
 - Open a video or MP3 file through Android's file picker, or browse a selected folder with previous/next queue controls.
 - Continue the last selected file from its saved position. Playback runs in a Media3 service, with Android media controls and background audio subject to Android limits.
@@ -12,9 +12,9 @@ The last published release before this candidate is [v1.1.22](https://github.com
 - Local playback works offline. No login is required. Updates and optional crash reports or usage counts have separate network paths; local playback does not mean the entire app has no network activity.
 - v1.1.16.8 contained the older update check and verified APK background-download path; whether v1.1.18 still does is not re-verified here. Android confirmation is required to install. Do not describe it as Eco-only updating.
 
-## Release candidate: v1.1.23 (versionCode 39)
+## Earlier prepared candidate: v1.1.23 (versionCode 39)
 
-The newer source changes updating to a metadata-only notice and an exact Player page handoff in compatible Netra Ecosystem or on its website. Legacy updater jobs are inert in that source. These changes are not presented as shipped until its signed release is published and verified. This README change does not publish an APK.
+The newer source changes updating to a metadata-only notice and an exact Player page handoff in compatible Netra Ecosystem or on its website. Legacy updater jobs are inert in that source. These changes were prepared for v1.1.23; whether the published v1.1.24 release contains them is not re-verified in this README. This README change does not publish an APK.
 
 ## Description maintenance
 
