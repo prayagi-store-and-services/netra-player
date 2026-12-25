@@ -15,6 +15,7 @@
 
     <queries>
         <package android:name="com.prayagi.netraeco"/>
+        <provider android:authorities="androidx.car.app.connection" />
         <intent><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="https"/></intent>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
@@ -28,6 +29,10 @@
         android:label="Netra Player"
         android:supportsRtl="true"
         android:theme="@style/Theme.NetraPlayer">
+        <provider
+            android:name=".CarConnectionProviderStub"
+            android:authorities="androidx.car.app.connection"
+            android:exported="false" />
         <activity android:name="com.prayagi.netraplayer.EcoUpdateRouteActivity" android:exported="false" />
         <activity
             android:name=".MainActivity"
