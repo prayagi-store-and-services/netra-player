@@ -17,13 +17,11 @@ class PlaybackService : MediaSessionService() {
             setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
             setHandleAudioBecomingNoisy(true)
-            // A stable session id lets the headphone 3D effect attach once.
+            // A stable session id lets the headphone 3D effect and equalizer attach once.
             setAudioSessionId(
                 (getSystemService(AUDIO_SERVICE) as android.media.AudioManager).generateAudioSessionId(),
             )
         }
-        // Session/notification queue transitions can happen with no activity.
-        // Restore this item's persisted choice before video is selected.
         player.addListener(object : androidx.media3.common.Player.Listener {
             override fun onMediaItemTransition(item: androidx.media3.common.MediaItem?, reason: Int) {
                 val audioOnly = item?.mediaId?.takeIf { it.isNotEmpty() }
@@ -34,6 +32,7 @@ class PlaybackService : MediaSessionService() {
             }
         })
         HeadphoneEffect.attach(this, player.audioSessionId)
+        AudioEqualizerEffect.attach(this, player.audioSessionId)
         session = MediaSession.Builder(this, player).build()
     }
 
@@ -43,7 +42,6 @@ class PlaybackService : MediaSessionService() {
             stopSelf()
             return null
         }
-        // Own UI and Android's trusted media controls only. Other apps cannot browse local files.
         return if (controllerInfo.packageName == packageName || controllerInfo.isTrusted) session else null
     }
 
@@ -58,6 +56,7 @@ class PlaybackService : MediaSessionService() {
         }
         session = null
         HeadphoneEffect.detach()
+        AudioEqualizerEffect.release()
         super.onDestroy()
     }
 }

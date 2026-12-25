@@ -428,6 +428,11 @@ private fun PlaySection() {
     }
     if (choosingTracks && !inPip) TrackChoiceDialog(player, tracks) { choosingTracks = false }
     val screenH = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+    var showEqualizer by remember { mutableStateOf(false) }
+    var showQueueDialog by remember { mutableStateOf(false) }
+    if (showEqualizer) EqualizerDialog { showEqualizer = false }
+    if (showQueueDialog) QueueDialog(player) { showQueueDialog = false }
+
     val openPicker = {
         try { picker.launch(arrayOf("video/*", "audio/*")) } catch (e: android.content.ActivityNotFoundException) { error = NO_PICKER_MESSAGE }
     }
@@ -583,7 +588,11 @@ private fun PlaySection() {
             try { folderPicker.launch(null) }
             catch (_: android.content.ActivityNotFoundException) { error = NO_PICKER_MESSAGE }
         }, enabled = !folderBusy) { Text(if (folderBusy) "Reading folder..." else "Open folder") }
+
+        OutlinedButton(onClick = { showEqualizer = true }) { Text("Audio Equalizer & FX") }
+
         if (player.mediaItemCount > 1) {
+            OutlinedButton(onClick = { showQueueDialog = true }) { Text("Manage Queue (${player.mediaItemCount} items)") }
             Text("Queue: ${player.currentMediaItemIndex + 1} of ${player.mediaItemCount}")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(enabled = player.hasPreviousMediaItem(), onClick = { player.seekToPreviousMediaItem() }) { Text("Previous") }
@@ -805,4 +814,129 @@ internal fun trackChoiceLabel(label: String?, language: String?, number: Int): S
         lang != null -> lang
         else -> "Track $number (language unavailable)"
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EqualizerDialog(onClose: () -> Unit) {
+    val fxState by AudioEqualizerEffect.state.collectAsState()
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Advanced Equalizer & Sound") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (!fxState.supported) {
+                    Text("Equalizer is not supported on this device.")
+                } else {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Enable Equalizer", fontWeight = FontWeight.Bold)
+                        Switch(checked = fxState.enabled, onCheckedChange = { AudioEqualizerEffect.setEnabled(it) })
+                    }
+                    if (fxState.presetNames.isNotEmpty()) {
+                        Text("Presets", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        FlowRow(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            fxState.presetNames.forEachIndexed { index, name ->
+                                val selected = fxState.currentPreset == index.toShort()
+                                if (selected) {
+                                    Button(onClick = { AudioEqualizerEffect.setPreset(index.toShort()) }) { Text(name, fontSize = 12.sp) }
+                                } else {
+                                    OutlinedButton(onClick = { AudioEqualizerEffect.setPreset(index.toShort()) }) { Text(name, fontSize = 12.sp) }
+                                }
+                            }
+                        }
+                    }
+                    if (fxState.bassBoostSupported) {
+                        Spacer(Modifier.height(4.dp))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Bass Boost", fontWeight = FontWeight.SemiBold)
+                            Switch(checked = fxState.bassBoostEnabled, onCheckedChange = { AudioEqualizerEffect.setBassBoost(it, 800) })
+                        }
+                    }
+                    if (fxState.reverbSupported) {
+                        Spacer(Modifier.height(4.dp))
+                        Text("Reverb Effect", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        val reverbs = listOf(0.toShort() to "None", 1.toShort() to "Small Room", 2.toShort() to "Medium Room", 3.toShort() to "Large Room", 4.toShort() to "Medium Hall", 5.toShort() to "Large Hall", 6.toShort() to "Plate")
+                        FlowRow(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            reverbs.forEach { (id, label) ->
+                                val selected = fxState.reverbPreset == id
+                                if (selected) {
+                                    Button(onClick = { AudioEqualizerEffect.setReverb(id) }) { Text(label, fontSize = 12.sp) }
+                                } else {
+                                    OutlinedButton(onClick = { AudioEqualizerEffect.setReverb(id) }) { Text(label, fontSize = 12.sp) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onClose) { Text("Done") }
+        }
+    )
+}
+
+@Composable
+private fun QueueDialog(player: androidx.media3.common.Player, onClose: () -> Unit) {
+    var itemCount by remember { mutableStateOf(player.mediaItemCount) }
+    var currentIndex by remember { mutableStateOf(player.currentMediaItemIndex) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Playback Queue ($itemCount items)") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()).height(300.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (i in 0 until itemCount) {
+                    val item = player.getMediaItemAt(i)
+                    val title = item.mediaMetadata.title?.toString() ?: "Item ${i + 1}"
+                    val isCurrent = i == currentIndex
+                    Row(
+                        Modifier.fillMaxWidth().background(if (isCurrent) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent).clickable {
+                            player.seekTo(i, 0L)
+                            currentIndex = i
+                        }.padding(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "${i + 1}. $title",
+                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                        )
+                        if (itemCount > 1) {
+                            OutlinedButton(onClick = {
+                                player.removeMediaItem(i)
+                                itemCount = player.mediaItemCount
+                                currentIndex = player.currentMediaItemIndex
+                            }) { Text("Remove", fontSize = 11.sp) }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (itemCount > 1) {
+                    OutlinedButton(onClick = {
+                        val curItem = player.currentMediaItem
+                        if (curItem != null) {
+                            player.setMediaItems(listOf(curItem))
+                            itemCount = player.mediaItemCount
+                            currentIndex = player.currentMediaItemIndex
+                        }
+                    }) { Text("Clear Others") }
+                }
+                Button(onClick = onClose) { Text("Close") }
+            }
+        }
+    )
 }

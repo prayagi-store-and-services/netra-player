@@ -1,0 +1,6 @@
+{
+  "name": "Netra Player",
+  "description": "An advanced media player for Android with audio/video playback and modern features",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
